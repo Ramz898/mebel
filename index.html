@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Modern Mebel — Demo (Full)</title>
+<meta name="description" content="Zamonaviy mebellar demo sayti — 10+ mahsulot/bo'lim, <img> bilan rasmlar, cart, checkout, charts." />
+<!-- Chart.js for stats -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#071024; --card-grad:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    --muted:#9aa4b2; --accent1:#7c3aed; --accent2:#06b6d4;
+    --shadow:0 12px 30px rgba(2,6,23,0.6);
+    --radius:12px; --container:1200px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#021022,#04131a);color:#e6eef6}
+  a{color:inherit}
+  .container{max-width:var(--container);margin:18px auto;padding:18px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:grid;place-items:center;color:#021;font-weight:900}
+  .title{font-weight:800;font-size:18px}
+  .searchbar{display:flex;gap:8px;align-items:center}
+  .searchbar input{width:420px;max-width:40vw;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer;background:rgba(255,255,255,0.02);color:inherit}
+  .btn-primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#012;font-weight:800}
+  .layout{display:grid;grid-template-columns:260px 1fr 360px;gap:18px;margin-top:18px}
+  @media(max-width:1100px){ .layout{grid-template-columns:1fr} .right{order:2} .left{order:3} }
+  .panel{background:var(--card-grad);padding:14px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03)}
+  .muted{color:var(--muted);font-size:13px}
+  .category-list{display:flex;flex-direction:column;gap:8px}
+  .category-list button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:10px;border-radius:8px;text-align:left;cursor:pointer;color:inherit}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:980px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media(max-width:600px){ .grid{grid-template-columns:1fr} }
+  .card-product{background:var(--card-grad);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:340px;border:1px solid rgba(255,255,255,0.02);transition:transform .16s,box-shadow .16s}
+  .card-product:hover{transform:translateY(-6px);box-shadow:var(--shadow)}
+  .img{height:220px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00))}
+  .img img{width:100%;height:100%;object-fit:cover;display:block}
+  .meta{display:flex;justify-content:space-between;align-items:center}
+  .price{font-weight:800}
+  .actions{display:flex;gap:8px;justify-content:space-between;margin-top:auto}
+  .cart .item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);margin-bottom:8px}
+  .qty{display:flex;gap:6px;align-items:center}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(2,6,23,0.6),rgba(2,6,23,0.6));z-index:60;padding:18px}
+  .modal .box{width:min(980px,95%);max-height:86vh;overflow:auto;background:#071024;border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.03)}
+  .close{background:transparent;border-radius:8px;padding:6px;cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+  /* small responsive tweaks */
+  @media(max-width:480px){ .searchbar input{width:160px} .logo{width:44px;height:44px} }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <div class="title">Modern Mebel — Demo</div>
+          <div class="muted">Zamonaviy mebellar • demo</div>
+        </div>
+      </div>
+
+      <div class="searchbar">
+        <input id="search" placeholder="Qidirish: divan, stol, kursi..." />
+        <button id="searchBtn" class="btn btn-primary">Qidir</button>
+        <button id="favBtn" class="btn">❤ <span id="favCount">0</span></button>
+        <button id="cartBtn" class="btn">🛒 <span id="cartCount">0</span></button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel left">
+        <h3>Kategoriyalar</h3>
+        <div class="category-list" id="categories"></div>
+        <div style="margin-top:12px">
+          <h3>Sort</h3>
+          <select id="sort">
+            <option value="popular">Mashhur</option>
+            <option value="price_asc">Narx: arzon → qimmat</option>
+            <option value="price_desc">Narx: qimmat → arzon</option>
+            <option value="new">Yangi</option>
+          </select>
+        </div>
+      </aside>
+
+      <main>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="muted" id="resultsInfo">Barcha mahsulotlar</div>
+          <div class="muted">Ko'rsatish: <select id="perPage"><option>9</option><option>18</option><option>36</option></select></div>
+        </div>
+
+        <div class="grid" id="productGrid"></div>
+        <div style="margin-top:18px;display:flex;justify-content:center" id="pagination"></div>
+      </main>
+
+      <aside class="panel right cart">
+        <h3>Savat</h3>
+        <div id="cartList"></div>
+        <div style="margin-top:8px;font-weight:900">Jami: <span id="totalPrice">0</span> UZS</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="checkout" class="btn btn-primary">Buyurtma berish</button>
+          <button id="clearCart" class="btn">Tozalash</button>
+        </div>
+        <hr style="margin:12px 0" />
+        <h3>Statistika (demo)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">
+          <canvas id="catChart"></canvas>
+          <canvas id="salesChart"></canvas>
+        </div>
+      </aside>
+    </div>
+
+    <footer>Demo — agar backend yoki React versiyasi kerak bo‘lsa, men tayyorlab beraman.</footer>
+  </div>
+
+  <!-- Product modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h2 id="modalTitle">Mahsulot</h2>
+          <div class="muted" id="modalCategory"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="modalFav" class="btn">❤</button>
+          <button id="modalClose" class="close">✖</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:12px;margin-top:12px">
+        <div>
+          <div id="modalImg" class="img" style="height:360px;background-size:cover;"></div>
+          <div style="margin-top:8px" id="modalDesc"></div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:900;font-size:22px" id="modalPrice"></div>
+          <div style="margin-top:8px" class="muted" id="modalStock"></div>
+          <div style="margin-top:12px">
+            <label>Miqdor</label>
+            <input id="modalQty" type="number" value="1" min="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04)"/>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button id="addToCartModal" class="btn btn-primary">Savatga qo'shish</button>
+            <button id="buyNow" class="btn">Hozir sotib olish</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ============================
+   Modern furniture — full demo
+   - <img> with onerror fallback (inline SVG)
+   - 10+ products per category (modern style)
+   - search, filter, sort, pagination
+   - favorites (localStorage), cart (localStorage)
+   - checkout demo -> invoice (print)
+   - charts via Chart.js
+   ============================ */
+
+/* ---------- Products: zamonaviy rasmlar (Unsplash) ---------- */
+const PRODUCTS = [
+  // Divanlar (10)
+  {id:'d1', title:'Nordic Sofa 3-seater', category:'Divanlar', price:2890000, img:'https://images.unsplash.com/photo-1587502537745-216a6c2f1b9b?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.6, stock:10, sales:120, desc:'Minimal nordic dizaynli 3 o\'rinli divan.'},
+  {id:'d2', title:'Luxe Modular Sofa', category:'Divanlar', price:4200000, img:'https://images.unsplash.com/photo-1615874959479-45a0fd1b4f2f?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.8, stock:6, sales:210, desc:'Modul tizimi bilan xonaga moslashadigan divan.'},
+  {id:'d3', title:'Velvet Couch', category:'Divanlar', price:3200000, img:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.7, stock:7, sales:98, desc:'Yumshoq velvet qoplamali divan.'},
+  {id:'d4', title:'Compact Urban Sofa', category:'Divanlar', price:1890000, img:'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:12, sales:76, desc:'Shahar sharoitlari uchun kompakt dizayn.'},
+  {id:'d5', title:'Corner Sectional', category:'Divanlar', price:3890000, img:'https://images.unsplash.com/photo-1583267747010-4b7f9c1b6f42?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.5, stock:5, sales:110, desc:'Burchakka joylashadigan keng sectional.'},
+  {id:'d6', title:'Eco Fabric Sofa', category:'Divanlar', price:2390000, img:'https://images.unsplash.com/photo-1550583724-b2698a2a0ad6?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.3, stock:15, sales:64, desc:'Ekologik paxta qoplamali sofa.'},
+  {id:'d7', title:'Low Profile Sofa', category:'Divanlar', price:2590000, img:'https://images.unsplash.com/photo-1493666438817-866a91353ca9?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.2, stock:8, sales:58, desc:'Past profil dizaynli zamonaviy sofa.'},
+  {id:'d8', title:'Convertible Sofa Bed', category:'Divanlar', price:2750000, img:'https://images.unsplash.com/photo-1505691938895-1758d7feb511?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:9, sales:87, desc:'Yotoqqa aylantiriladigan funktsional divan.'},
+  {id:'d9', title:'Slim Arm Sofa', category:'Divanlar', price:1990000, img:'https://images.unsplash.com/photo-1540574163026-643ea20ade25?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.1, stock:11, sales:45, desc:'Ingichka qo\'ltiqli yengil dizayn.'},
+  {id:'d10', title:'Modern Chester Sofa', category:'Divanlar', price:4490000, img:'https://images.unsplash.com/photo-1616628189154-2a1c1f6f6f1a?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.9, stock:3, sales:230, desc:'Chester uslubidagi zamonaviy interpretatsiya.'},
+
+  // Stollar (10)
+  {id:'s1', title:'Oak Dining Table', category:'Stollar', price:980000, img:'https://images.unsplash.com/photo-1550581190-9c1c48d21d9a?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.3, stock:6, sales:65, desc:'Qattiq oakdan tayyorlangan stol.'},
+  {id:'s2', title:'Extendable Table', category:'Stollar', price:1250000, img:'https://images.unsplash.com/photo-1540574163026-3ac3f7b6f3a1?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.5, stock:4, sales:40, desc:'Oilaviy bayramlar uchun uzaytiriladigan stol.'},
+  {id:'s3', title:'Minimal Coffee Table', category:'Stollar', price:320000, img:'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.2, stock:20, sales:110, desc:'Kichik kofe stol minimal dizayn.'},
+  {id:'s4', title:'Round Bistro Table', category:'Stollar', price:220000, img:'https://images.unsplash.com/photo-1505691723518-36a6f72f7f2e?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.1, stock:30, sales:44, desc:'Balkon va kafe uchun bistro stol.'},
+  {id:'s5', title:'Glass Top Table', category:'Stollar', price:890000, img:'https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.0, stock:8, sales:30, desc:'Moda shisha ustli stol.'},
+  {id:'s6', title:'Industrial Metal Table', category:'Stollar', price:760000, img:'https://images.unsplash.com/photo-1540574163026-6f48f0f7e9b1?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.2, stock:10, sales:50, desc:'Industrial uslubdagi mustahkam stol.'},
+  {id:'s7', title:'Foldable Desk', category:'Stollar', price:420000, img:'https://images.unsplash.com/photo-1586023492123-5d8ce1f7d1f2?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:3.9, stock:40, sales:20, desc:'Ko\'chma ish stoli, foldable.'},
+  {id:'s8', title:'Console Table', category:'Stollar', price:410000, img:'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:12, sales:70, desc:'Kirish xonasi uchun konsol stol.'},
+  {id:'s9', title:'Marble Dining Table', category:'Stollar', price:1890000, img:'https://images.unsplash.com/photo-1505693035172-4a9a5b3c3f8b?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.7, stock:3, sales:120, desc:'Marmar ustli premium stol.'},
+  {id:'s10', title:'Outdoor Patio Table', category:'Stollar', price:650000, img:'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.3, stock:14, sales:66, desc:'Bog va patio uchun stol.'},
+
+  // Kursilar (10)
+  {id:'c1', title:'Ergonomic Office Chair', category:'Kursilar', price:780000, img:'https://images.unsplash.com/photo-1557761464-9a6f8f1f3aee?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.6, stock:15, sales:140, desc:'Orqani yaxshi tutuvchi ergonomik kursi.'},
+  {id:'c2', title:'Dining Chair Set', category:'Kursilar', price:120000, img:'https://images.unsplash.com/photo-1524758631624-7a8c9f3a6f1a?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.2, stock:28, sales:190, desc:'Stol uchun yog\'och kursilar to\'plami.'},
+  {id:'c3', title:'Accent Lounge Chair', category:'Kursilar', price:420000, img:'https://images.unsplash.com/photo-1493666438817-866a91353ca9?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.1, stock:9, sales:60, desc:'Lounge xona uchun aksent kursi.'},
+  {id:'c4', title:'Bar Stool High', category:'Kursilar', price:98000, img:'https://images.unsplash.com/photo-1493666438817-7f9a1d6c3c49?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:3.9, stock:40, sales:150, desc:'Bar uchun baland stol kursi.'},
+  {id:'c5', title:'Kids Cute Chair', category:'Kursilar', price:45000, img:'https://images.unsplash.com/photo-1540574163026-3b9bd8b4b528?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.0, stock:70, sales:210, desc:'Bola xonasi uchun qulay kursi.'},
+  {id:'c6', title:'Rocking Chair', category:'Kursilar', price:350000, img:'https://images.unsplash.com/photo-1524758631624-3f2f2c2d8d3f?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.3, stock:11, sales:85, desc:'Romantik rocking chair.'},
+  {id:'c7', title:'Folding Chair', category:'Kursilar', price:60000, img:'https://images.unsplash.com/photo-1467767194409-1cfb0c3b8d6f?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:3.8, stock:120, sales:300, desc:'Saqlash oson foldable kursi.'},
+  {id:'c8', title:'Outdoor Patio Chair', category:'Kursilar', price:220000, img:'https://images.unsplash.com/photo-1505691723518-36a6f72f7f2e?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:18, sales:76, desc:'Tashqi bog uchun patio kursi.'},
+  {id:'c9', title:'Swivel Chair', category:'Kursilar', price:490000, img:'https://images.unsplash.com/photo-1549187774-8b2c9b6d5f6a?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.5, stock:9, sales:95, desc:'Aylanuvchi ofis kursi.'},
+  {id:'c10', title:'Minimal Dining Chair', category:'Kursilar', price:180000, img:'https://images.unsplash.com/photo-1540574163026-6f48f0f7e9b1?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.0, stock:22, sales:88, desc:'Minimal yog\'och kursi.'},
+
+  // Yotoqlar (10)
+  {id:'b1', title:'Platform Bed Queen', category:'Yotoqlar', price:1290000, img:'https://images.unsplash.com/photo-1549187774-6f48f0f7e9b1?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.6, stock:8, sales:110, desc:'Past platform uslubidagi yotoq.'},
+  {id:'b2', title:'Storage Bed with Drawers', category:'Yotoqlar', price:1490000, img:'https://images.unsplash.com/photo-1505691723518-7f6f7b5c9b2d?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:6, sales:88, desc:'Saqlash joylari bilan yotoq ramkasi.'},
+  {id:'b3', title:'Upholstered Bed', category:'Yotoqlar', price:1790000, img:'https://images.unsplash.com/photo-1505692794403-33c4e3e1f9c3?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.7, stock:4, sales:120, desc:'Yumshoq qoplamali yotoq.'},
+  {id:'b4', title:'Bunk Bed Set', category:'Yotoqlar', price:1120000, img:'https://images.unsplash.com/photo-1540574163026-3e3f4c8d5a6c?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.2, stock:5, sales:65, desc:'Bunk bed to\'plami.'},
+  {id:'b5', title:'Mid-Century Bed', category:'Yotoqlar', price:1390000, img:'https://images.unsplash.com/photo-1493666438817-866a91353ca9?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.5, stock:7, sales:95, desc:'Mid-century modern yotoq dizayni.'},
+  {id:'b6', title:'Platform Bed King', category:'Yotoqlar', price:2250000, img:'https://images.unsplash.com/photo-1505691723518-9a1a4d5b3c4b?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.8, stock:3, sales:140, desc:'Katta oilalar uchun king o\'lcham.'},
+  {id:'b7', title:'Sleigh Bed', category:'Yotoqlar', price:1990000, img:'https://images.unsplash.com/photo-1505693035172-4a9a5b3c3f8b?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.3, stock:6, sales:70, desc:'Ananaviy sleigh dizayn.'},
+  {id:'b8', title:'Canopy Bed', category:'Yotoqlar', price:1890000, img:'https://images.unsplash.com/photo-1505691723518-36a6f72f7f2e?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.6, stock:4, sales:77, desc:'Nafis canopy dizayn.'},
+  {id:'b9', title:'Guest Foldable Bed', category:'Yotoqlar', price:450000, img:'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.0, stock:25, sales:34, desc:'Mehmonlar uchun foldable bed.'},
+  {id:'b10', title:'Sustainable Bed', category:'Yotoqlar', price:1590000, img:'https://images.unsplash.com/photo-1549187774-8b2c9b6d5f6a?q=80&w=1200&auto=format&fit=crop&crop=entropy', rating:4.4, stock:9, sales:66, desc:'Qayta ishlangan materiallardan yasalgan yotoq.'}
+];
+
+/* ---------- State & helpers ---------- */
+const state = {
+  products: [...PRODUCTS],
+  filtered: [...PRODUCTS],
+  favorites: JSON.parse(localStorage.getItem('fav_mebel')||'[]'),
+  cart: JSON.parse(localStorage.getItem('cart_mebel')||'{}'),
+  page:1, perPage:9, category:null, q:'', sort:'popular'
+};
+function $(id){ return document.getElementById(id); }
+function formatNumber(n){ return new Intl.NumberFormat('uz-UZ').format(n); }
+function saveState(){ localStorage.setItem('fav_mebel', JSON.stringify(state.favorites)); localStorage.setItem('cart_mebel', JSON.stringify(state.cart)); }
+
+/* ---------- Placeholder SVG data URI ---------- */
+const PLACEHOLDER_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='800' viewBox='0 0 1200 800'>
+     <rect width='100%' height='100%' fill='%23081217'/>
+     <g fill='%237c3aed' opacity='0.12'><rect x='60' y='100' width='1080' height='560' rx='16'/></g>
+     <text x='50%' y='54%' fill='%23ffffff' font-family='Arial, sans-serif' font-size='28' text-anchor='middle'>Image not available</text>
+   </svg>`
+);
+
+/* ---------- UI elements ---------- */
+const categoriesEl = $('categories'), productGrid = $('productGrid'), resultsInfo = $('resultsInfo'),
+      favCount = $('favCount'), cartCount = $('cartCount'), cartList = $('cartList'), totalPriceEl = $('totalPrice');
+
+/* ---------- Render categories, products, pagination ---------- */
+function getCategories(){ return Array.from(new Set(PRODUCTS.map(p=>p.category))); }
+
+function renderCategories(){
+  categoriesEl.innerHTML = '';
+  const all = document.createElement('button'); all.textContent = 'Barchasi'; all.onclick = ()=>{ state.category=null; applyFilters(); }; categoriesEl.appendChild(all);
+  getCategories().forEach(cat=>{
+    const b = document.createElement('button'); b.textContent = cat; b.onclick = ()=>{ state.category = cat; applyFilters(); }; categoriesEl.appendChild(b);
+  });
+}
+
+function renderProducts(){
+  const start = (state.page-1)*state.perPage, end = start + state.perPage;
+  const list = state.filtered.slice(start, end);
+  productGrid.innerHTML = '';
+  list.forEach(p=>{
+    const el = document.createElement('div'); el.className = 'card-product';
+    // use <img> with onerror fallback
+    el.innerHTML = `
+      <div class="img"><img src="${p.img}" alt="${escapeHtml(p.title)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}';" /></div>
+      <div class="meta">
+        <div>
+          <div style="font-weight:800">${escapeHtml(p.title)}</div>
+          <div class="muted">${escapeHtml(p.category)} • ${p.rating}★</div>
+        </div>
+        <div style="text-align:right">
+          <div class="price">${formatNumber(p.price)} UZS</div>
+          <div class="muted">Stock: ${p.stock}</div>
+        </div>
+      </div>
+      <div style="margin-top:6px">${escapeHtml(p.desc)}</div>
+      <div class="actions">
+        <div style="display:flex;gap:6px">
+          <button class="btn" onclick="openModal('${p.id}')">Ko'rish</button>
+          <button class="btn" onclick="toggleFav('${p.id}')">❤</button>
+        </div>
+        <div><button class="btn btn-primary" onclick="addToCart('${p.id}',1)">Savatga</button></div>
+      </div>
+    `;
+    productGrid.appendChild(el);
+  });
+  resultsInfo.textContent = `Natija: ${state.filtered.length} ta mahsulot — Sahifa ${state.page}`;
+  renderPagination();
+}
+
+function renderPagination(){
+  const pag = $('pagination'); pag.innerHTML = '';
+  const total = Math.max(1, Math.ceil(state.filtered.length / state.perPage));
+  for(let i=1;i<=total;i++){
+    const b = document.createElement('button'); b.textContent = i; b.onclick = ()=>{ state.page = i; renderProducts(); };
+    if (i===state.page) b.style.fontWeight = '800';
+    pag.appendChild(b);
+  }
+}
+
+/* ---------- Favorites & Cart rendering ---------- */
+function renderFavCount(){ favCount.textContent = state.favorites.length; }
+function renderCartCount(){ cartCount.textContent = Object.values(state.cart).reduce((s,v)=>s+v.qty,0); }
+
+function renderCart(){
+  cartList.innerHTML = ''; let total = 0;
+  for(const id in state.cart){
+    const item = state.cart[id]; const p = PRODUCTS.find(x=>x.id===id); if(!p) continue;
+    const div = document.createElement('div'); div.className = 'item';
+    div.innerHTML = `
+      <img src="${p.img}" style="width:64px;height:48px;object-fit:cover;border-radius:6px" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}';"/>
+      <div style="flex:1"><div style="font-weight:700">${p.title}</div><div class="muted">${formatNumber(p.price)} UZS</div></div>
+      <div class="qty"><button onclick="changeQty('${id}', -1)">-</button><div style="min-width:28px;text-align:center">${item.qty}</div><button onclick="changeQty('${id}', 1)">+</button></div>
+      <div style="margin-left:8px">${formatNumber(item.qty * p.price)}</div>
+    `;
+    cartList.appendChild(div); total += item.qty * p.price;
+  }
+  totalPriceEl.textContent = formatNumber(total);
+  renderCartCount();
+}
+
+/* ---------- Filters & search ---------- */
+$('searchBtn').addEventListener('click', ()=>{ state.q = $('search').value.trim(); applyFilters(); });
+$('sort').addEventListener('change', (e)=>{ state.sort = e.target.value; applyFilters(); });
+$('perPage').addEventListener('change', (e)=>{ state.perPage = Number(e.target.value); renderProducts(); });
+
+function applyFilters(){
+  let arr = [...state.products];
+  if (state.category) arr = arr.filter(p=>p.category === state.category);
+  if (state.q){ const q = state.q.toLowerCase(); arr = arr.filter(p=>p.title.toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q)); }
+  if (state.sort === 'price_asc') arr.sort((a,b)=>a.price-b.price);
+  else if (state.sort === 'price_desc') arr.sort((a,b)=>b.price-a.price);
+  else if (state.sort === 'new') arr.sort((a,b)=> (b.created||0) - (a.created||0));
+  else arr.sort((a,b)=> (b.sales||0) - (a.sales||0));
+  state.filtered = arr; state.page = 1; renderProducts();
+}
+
+/* ---------- Actions: fav, cart ---------- */
+function toggleFav(id){
+  const idx = state.favorites.indexOf(id);
+  if (idx > -1) state.favorites.splice(idx,1); else state.favorites.push(id);
+  saveState(); renderFavCount();
+}
+function addToCart(id, qty=1){
+  if (!state.cart[id]) state.cart[id] = {qty:0};
+  state.cart[id].qty += qty;
+  saveState(); renderCart();
+  alert('Savatga qo\'shildi');
+}
+function changeQty(id, delta){
+  if (!state.cart[id]) return;
+  state.cart[id].qty += delta;
+  if (state.cart[id].qty <= 0) delete state.cart[id];
+  saveState(); renderCart();
+}
+window.toggleFav = toggleFav; window.addToCart = addToCart; window.changeQty = changeQty;
+
+/* ---------- Modal (product view) ---------- */
+const modal = $('modal'), modalTitle = $('modalTitle'), modalImg = $('modalImg'), modalPrice = $('modalPrice'),
+      modalDesc = $('modalDesc'), modalCategory = $('modalCategory'), modalStock = $('modalStock'), modalQty = $('modalQty');
+
+function openModal(id){
+  const p = PRODUCTS.find(x=>x.id === id); if (!p) return;
+  modalTitle.textContent = p.title;
+  modalImg.innerHTML = `<img src="${p.img}" alt="${escapeHtml(p.title)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}';" style="width:100%;height:100%;object-fit:cover" />`;
+  modalPrice.textContent = formatNumber(p.price) + ' UZS';
+  modalDesc.textContent = p.desc;
+  modalCategory.textContent = p.category;
+  modalStock.textContent = 'Stock: ' + p.stock;
+  modalQty.value = 1;
+  modal.style.display = 'flex';
+}
+$('modalClose').addEventListener('click', ()=> modal.style.display = 'none');
+$('addToCartModal').addEventListener('click', ()=>{ const p = PRODUCTS.find(x=>x.title === modalTitle.textContent); if (p) addToCart(p.id, Number(modalQty.value||1)); modal.style.display = 'none'; });
+$('buyNow').addEventListener('click', ()=>{ modal.style.display = 'none'; openCheckout(); });
+modal.addEventListener('click', (e)=>{ if (e.target === modal) modal.style.display = 'none'; });
+
+/* ---------- Charts ---------- */
+const catChartCtx = $('catChart'), salesChartCtx = $('salesChart');
+let catChart, salesChart;
+function updateCharts(){
+  const byCat = {}; PRODUCTS.forEach(p => byCat[p.category] = (byCat[p.category]||0) + (p.sales||0));
+  const labels = Object.keys(byCat), data = labels.map(l=>byCat[l]);
+  if (!catChart) catChart = new Chart(catChartCtx, { type:'doughnut', data:{labels,datasets:[{data,backgroundColor:['#7c3aed','#06b6d4','#fb7185','#f59e0b','#10b981','#ef4444']}] }});
+  else { catChart.data.labels = labels; catChart.data.datasets[0].data = data; catChart.update(); }
+
+  const prodLabels = PRODUCTS.map(p=>p.title), prodSales = PRODUCTS.map(p=>p.sales||0);
+  if (!salesChart) salesChart = new Chart(salesChartCtx, { type:'bar', data:{labels:prodLabels,datasets:[{label:'Sales',data:prodSales}]}, options:{indexAxis:'y'} });
+  else { salesChart.data.labels = prodLabels; salesChart.data.datasets[0].data = prodSales; salesChart.update(); }
+}
+
+/* ---------- Checkout demo (simple) ---------- */
+$('checkout').addEventListener('click', openCheckout);
+$('clearCart').addEventListener('click', ()=>{ if(confirm('Savatni tozalaysizmi?')){ state.cart = {}; saveState(); renderCart(); } });
+
+function openCheckout(){
+  if (!Object.keys(state.cart).length){ alert("Savat bo'sh"); return; }
+  const name = prompt('Ism, Familiya:'); if (!name) return;
+  const phone = prompt('Telefon (+998...):'); if (!phone) return;
+  const items = Object.entries(state.cart).map(([id,it])=>{ const p = PRODUCTS.find(x=>x.id===id); return {id, title:p.title, qty:it.qty, price:p.price, subtotal:p.price*it.qty }; });
+  const total = items.reduce((s,i)=>s+i.subtotal,0);
+  const order = { id: 'ORD' + Date.now(), date: new Date().toISOString(), name, phone, items, total };
+  // update sales locally
+  items.forEach(it=>{ const p = PRODUCTS.find(x=>x.id===it.id); if (p) p.sales = (p.sales||0) + it.qty; });
+  // save demo order
+  const orders = JSON.parse(localStorage.getItem('demo_orders')||'[]'); orders.push(order); localStorage.setItem('demo_orders', JSON.stringify(orders));
+  state.cart = {}; saveState(); renderCart();
+  updateCharts();
+  openInvoiceWindow(order);
+  alert('Buyurtma qabul qilindi (demo). Invoice yangi oynada ochildi.');
+}
+
+function openInvoiceWindow(order){
+  const w = window.open('', '_blank', 'width=900,height=700');
+  const rows = order.items.map(it=>`<tr><td style="padding:8px;border:1px solid #ddd">${escapeHtml(it.title)}</td><td style="padding:8px;border:1px solid #ddd;text-align:center">${it.qty}</td><td style="padding:8px;border:1px solid #ddd;text-align:right">${formatNumber(it.price)}</td><td style="padding:8px;border:1px solid #ddd;text-align:right">${formatNumber(it.subtotal)}</td></tr>`).join('');
+  const html = `
+    <html>
+    <head><meta charset="utf-8"/><title>Invoice ${order.id}</title>
+    <style>body{font-family:Inter,Arial;padding:18px;color:#071328}.logo{background:linear-gradient(135deg,#7c3aed,#06b6d4);color:#fff;padding:12px;border-radius:10px;font-weight:800}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{padding:8px;border:1px solid #ddd}</style>
+    </head>
+    <body>
+      <button onclick="window.print()" style="position:fixed;right:18px;top:18px;padding:8px 12px">Print / Save PDF</button>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="logo">Modern Mebel</div>
+        <div>Invoice: ${order.id}</div>
+      </div>
+      <table><thead><tr><th>Mahsulot</th><th>Miqdor</th><th>Narx</th><th>Summа</th></tr></thead><tbody>${rows}</tbody></table>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><div style="text-align:right"><div class="muted">Jami:</div><div style="font-weight:900">${formatNumber(order.total)} UZS</div></div></div>
+      <div style="margin-top:18px" class="muted">Sana: ${new Date(order.date).toLocaleString()}</div>
+    </body>
+    </html>`;
+  w.document.write(html); w.document.close();
+  w.onload = ()=> setTimeout(()=> w.print(), 300);
+}
+
+/* ---------- Utilities ---------- */
+function escapeHtml(s=''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* ---------- Init ---------- */
+function init(){
+  renderCategories();
+  applyFilters();
+  renderFavCount();
+  renderCartCount();
+  renderCart();
+  updateCharts();
+  // expose for inline onclick usage
+  window.openModal = openModal; window.addToCart = addToCart; window.toggleFav = toggleFav; window.changeQty = changeQty;
+}
+init();
+
+</script>
+</body>
+</html>
